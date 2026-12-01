@@ -45,8 +45,8 @@ const umamiTag = indexable && origin === site.origin ? `<script>
 if (window.location.origin === ${json(site.origin)} && new URLSearchParams(window.location.search).get('analytics_test') !== '1') {
   const script = document.createElement('script');
   script.defer = true;
-  script.src = 'https://cloud.umami.is/script.js';
-  script.setAttribute('data-website-id', 'b8ead086-206d-4f73-9b5e-82bf119f3591');
+  script.src = 'https://analytics.nbility.ai/script.js';
+  script.setAttribute('data-website-id', '71d5d549-8622-443c-93e5-45dfd5891730');
   document.head.appendChild(script);
 }
 </script>` : ''

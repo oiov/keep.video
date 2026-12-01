@@ -46,7 +46,7 @@ function checkGoogleTag(html, enabled) {
  }
 }
 function checkUmamiTag(html,enabled) {
- const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].filter(match=>match[1].includes('cloud.umami.is'))
+ const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].filter(match=>match[1].includes('analytics.nbility.ai'))
  assert.equal(scripts.length,enabled?1:0)
  if(!enabled)return
  for(const [origin,search,expected] of [['https://keep.video','',1],['https://keep.video','?analytics_test=1',0],['http://localhost:6080','',0]]) {
@@ -55,7 +55,7 @@ function checkUmamiTag(html,enabled) {
   const document={createElement:()=>({setAttribute(name,value){this[name]=value}}),head:{appendChild:script=>loaded.push(script)}}
   vm.runInNewContext(scripts[0][1],{window,document,URLSearchParams},{timeout:1000})
   assert.equal(loaded.length,expected,'Umami 只加载一次，且排除预览、测试和本地')
-  if(expected) { assert.equal(loaded[0].src,'https://cloud.umami.is/script.js'); assert.equal(loaded[0]['data-website-id'],'b8ead086-206d-4f73-9b5e-82bf119f3591') }
+  if(expected) { assert.equal(loaded[0].src,'https://analytics.nbility.ai/script.js'); assert.equal(loaded[0]['data-website-id'],'71d5d549-8622-443c-93e5-45dfd5891730') }
  }
 }
 function checkGooglePages(enabled) {
@@ -144,7 +144,7 @@ try {
   assert(!html.includes('downvid-coral')&&!html.includes('raw.githubusercontent.com'))
   assert(!html.includes('data-promotion')&&!html.includes('/assets/promotion.js'),'所有页面不得显示顶部推广横幅或加载轮播脚本')
   for(const m of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)) JSON.parse(m[1])
-  assert(!html.includes('cloud.umami.is'),'自部署校验域名不加载 Umami')
+  assert(!html.includes('analytics.nbility.ai'),'自部署校验域名不加载 Umami')
   checkGoogleTag(html,false)
   // 带工具的页面（/app/ 与落地页）必须只加载一个入口脚本、带工具本体与问答结构化数据。
   const toolSlug = toolRoutes.find(slug => route.endsWith('/' + slug + '/'))
