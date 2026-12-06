@@ -59,7 +59,7 @@ try {
     for (const [driver, storage] of [['local', local], ['r2', r2]]) {
       state.db.prepare('UPDATE api_keys SET revoked_at=NULL WHERE id=?').run('0')
       const file = await storage.save(source, 'fixture/private/' + driver + '/sample.mp4')
-      const job = { id: 'fixture-file', owner: owner.id, file, localPath: source, createdAt: Date.now() }
+      const job = { id: 'fixture-file', owner: owner.id, status: 'completed', file, localPath: source, createdAt: Date.now() }
       const handler = createFiles(auth, { config: { ...accountConfig, storage: driver }, storage, jobs: new Map([[job.id, job]]) })
       const gateway = http.createServer(async (req, res) => {
         try { if (!await handler.handle(req, res, new URL(req.url, 'http://localhost'))) res.writeHead(404).end() }

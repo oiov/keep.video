@@ -597,3 +597,190 @@ for (const [file, before, after] of [
   assert.throws(() => optimizationReportChecks({ [file]: source.replace(before, after) }), '优化口径变异必须被拦住：' + before)
 }
 console.log('通过：环境警告、平台细分、会话漏斗、集中度、真人验证分类与 6 个变异反证')
+
+async function moderationChecks(sources = {}) {
+  const requests = [], commands = [], targets = []
+  const jpeg = Buffer.from([255, 216, 255, 224, 1])
+  let apiStatus = 200, sexual = false, score = 0.01, invalid = false, frame = 0
+  const get = (url, options, callback) => {
+    const req = new EventEmitter()
+    process.nextTick(() => {
+      options.lookup(url.hostname, { all: true }, (error, addresses) => {
+        assert.equal(error, null); assert.equal(addresses[0].address, '203.0.113.10', '封面必须固定已验证地址')
+      })
+      const response = new EventEmitter()
+      response.statusCode = 200; response.headers = {}; response.destroy = () => { response.destroyed = true }
+      if (url.pathname === '/redirect') { response.statusCode = 302; response.headers.location = '/private' }
+      if (url.pathname === '/large') response.headers['content-length'] = 5 * 1024 * 1024
+      callback(response)
+      if (!response.destroyed) { response.emit('data', jpeg); response.emit('end') }
+    })
+    return req
+  }
+  const exec = () => {}
+  exec[Symbol.for('nodejs.util.promisify.custom')] = async (command, args, options) => {
+    commands.push({ command, args })
+    options.signal.throwIfAborted()
+    return { stdout: command === 'ffprobe' ? JSON.stringify({ format: { duration: '60' } }) : Buffer.concat([jpeg, Buffer.from([++frame])]) }
+  }
+  const load = loader({
+    'node:http': { get }, 'node:https': { get }, 'node:child_process': { execFile: exec },
+    'docker/server/security.ts': { publicTarget: async input => {
+      targets.push(input)
+      const url = new URL(input)
+      if (url.pathname === '/private') throw new Error('模拟非公网目标')
+      return { url, address: '203.0.113.10' }
+    } },
+  }, { URL, AbortSignal, fetch: async (url, options) => {
+    requests.push({ url, options, input: JSON.parse(options.body).input })
+    return { status: apiStatus, ok: apiStatus === 200, headers: new Headers({ 'Retry-After': '2' }), body: { cancel: async () => {} },
+      json: async () => invalid ? {} : { results: [{ flagged: true, categories: { sexual, 'sexual/minors': false, violence: true }, category_scores: { sexual: score } }] } }
+  } }, sources)
+  const { readConfig } = load('docker/server/config.ts')
+  const config = readConfig({ WEB_MODERATION_ENABLED: '1', OPENAI_API_KEY: ['fixture', 'key'].join('-'), WEB_MODERATION_FRAMES: '3' })
+  assert.throws(() => readConfig({ WEB_MODERATION_ENABLED: '1' }), /OPENAI_API_KEY/)
+  for (const env of [{ WEB_MODERATION_FRAMES: '33' }, { WEB_MODERATION_SEXUAL_THRESHOLD: 'NaN' }, { WEB_MODERATION_ENABLED: 'yes' }]) assert.throws(() => readConfig(env))
+  const { ContentModeration, checkModerationResponse, sampleTimes, canDeliver, moderationPolicy } = load('docker/server/moderation.ts')
+  const service = new ContentModeration(config.moderation)
+  const errorCode = code => error => error.code === code
+  assert.deepEqual([...sampleTimes(60, 3)], [10, 30, 50])
+  assert.equal(sampleTimes(2, 12, 1 / 8).at(-1), 1.875, '尾部采样不能越过最后一帧')
+  assert.ok(sampleTimes(1, 12, 1).every(time => time === 0), '单帧视频也须能抽取图片')
+  assert.throws(() => sampleTimes(0, 3), errorCode('moderation-unavailable'))
+  assert.throws(() => checkModerationResponse({ results: [] }, 0.8), errorCode('moderation-unavailable'))
+  assert.throws(() => checkModerationResponse({ results: [{ categories: { sexual: false, 'sexual/minors': true }, category_scores: { sexual: 0 } }] }, 0.8), errorCode('content-blocked'))
+  await service.checkSource({ title: '正常标题', thumbnail: 'https://images.example/cover' })
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].url, 'https://api.openai.com/v1/moderations')
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer fixture-key')
+  assert.ok(requests[1].input[0].image_url.url.startsWith('data:image/jpeg;base64,'), '只发送图片内容，不把来源签名链接交给上游')
+  await service.checkSource({ title: '正常标题', thumbnail: 'https://images.example/cover' })
+  assert.equal(requests.length, 2, '同一内容通过后使用有界缓存')
+  sexual = true
+  await assert.rejects(service.checkSource({ title: '拦截文本', thumbnail: 'https://images.example/never' }), errorCode('content-blocked'))
+  assert.ok(!targets.some(target => target.endsWith('/never')), '文本命中后不能继续获取封面')
+  sexual = false; score = 0.9
+  await assert.rejects(service.checkSource({ title: '分数命中' }), errorCode('content-blocked'))
+  score = 0.01; invalid = true
+  await assert.rejects(service.checkSource({ title: '无效响应' }), errorCode('moderation-unavailable'))
+  invalid = false
+  for (const pathname of ['/private', '/redirect', '/large']) await assert.rejects(service.checkSource({ thumbnail: 'https://images.example' + pathname }), errorCode('moderation-unavailable'))
+  apiStatus = 500
+  await assert.rejects(service.checkSource({ title: '上游故障' }), errorCode('moderation-unavailable'))
+  apiStatus = 401
+  await assert.rejects(service.checkSource({ title: '密钥无效' }), errorCode('moderation-unavailable'))
+  apiStatus = 429
+  await assert.rejects(service.checkSource({ title: '限流请求' }), error => error.code === 'moderation-unavailable' && error.retryAfterSeconds === 2)
+  const count = requests.length
+  await assert.rejects(service.checkSource({ title: '冷却期间的新请求' }), errorCode('moderation-unavailable'))
+  assert.equal(requests.length, count, '限流冷却期间不继续请求上游')
+  apiStatus = 200
+  const files = new ContentModeration(config.moderation)
+  await files.checkFile('fixture.mp4', 'video', new AbortController().signal)
+  assert.equal(commands.filter(item => item.command === 'ffmpeg').length, 3)
+  assert.ok(commands.filter(item => item.command === 'ffmpeg').every(item => item.args.includes('yuvj420p')), 'JPEG 编码必须明确全范围像素格式')
+  assert.deepEqual(commands.filter(item => item.command === 'ffmpeg').map(item => item.args[item.args.indexOf('-ss') + 1]), ['10.000', '30.000', '50.000'])
+  sexual = true
+  await assert.rejects(files.checkFile('blocked.mp4', 'video', new AbortController().signal), errorCode('content-blocked'))
+  const abort = new AbortController(); abort.abort()
+  const commandCount = commands.length
+  await assert.rejects(files.checkFile('cancelled.mp4', 'video', abort.signal), errorCode('moderation-unavailable'))
+  assert.equal(commands.length, commandCount, '取消后不能继续启动抽帧进程')
+  assert.equal(canDeliver(config, { status: 'completed' }), false, '旧成品不能绕过审核')
+  assert.equal(canDeliver(config, { status: 'downloading', moderationPolicy: moderationPolicy(config.moderation) }), false)
+  assert.equal(canDeliver(config, { status: 'completed', moderationPolicy: moderationPolicy(config.moderation) }), true)
+  assert.equal(canDeliver({ ...config, moderation: { ...config.moderation, frames: 4 } }, { status: 'completed', moderationPolicy: moderationPolicy(config.moderation) }), false, '更改审核策略使旧结论失效')
+  sexual = false
+  const textDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-moderation-text-'))
+  try {
+    const subtitle = path.join(textDir, 'fixture.srt')
+    fs.writeFileSync(subtitle, '1\n00:00:00,000 --> 00:00:01,000\n测试字幕')
+    await files.checkFile(subtitle, 'subtitle', new AbortController().signal)
+    sexual = true
+    fs.writeFileSync(subtitle, '拦截字幕')
+    await assert.rejects(files.checkFile(subtitle, 'subtitle', new AbortController().signal), errorCode('content-blocked'))
+    fs.writeFileSync(subtitle, '')
+    await assert.rejects(files.checkFile(subtitle, 'subtitle', new AbortController().signal), errorCode('moderation-unavailable'))
+  } finally { fs.rmSync(textDir, { recursive: true, force: true }) }
+}
+await moderationChecks()
+
+async function moderationJobChecks(sources = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-moderation-'))
+  let blockSource = true, blockFile = true, uploaded = 0, finishReview
+  const load = loader({
+    'docker/server/electron-shim.ts': { wsEventBus: new EventEmitter() },
+    'docker/server/security.ts': { publicTarget: async () => {} },
+    'electron/parsers/ytdlp.ts': { parseWithYtdlp: async () => ({ title: '测试', formats: [{ formatId: 'mp4' }] }) },
+    'electron/parsers/info-cache.ts': { retainInfoFile: () => () => {}, PARSE_CACHE_LIMIT: 100 },
+    'electron/download/ytdlp.ts': {
+      runYtdlpDownload: async (_options, directory) => { const filePath = path.join(directory, 'test.mp4'); fs.writeFileSync(filePath, 'fixture'); return { filePath } },
+      pauseDownload: async () => {},
+    },
+    'docker/server/storage.ts': { createStorage: () => ({
+      save: async () => { uploaded++; return { key: 'test', name: 'test.mp4', size: 7, driver: 'local' } }, remove: async () => {},
+    }) },
+  }, { URL, AbortSignal, setInterval, clearInterval }, sources)
+  const module = load('docker/server/moderation.ts')
+  const { WebError } = load('shared/web-errors.ts')
+  module.ContentModeration.prototype.checkSource = async () => { if (blockSource) throw new WebError('content-blocked', '拦截来源') }
+  module.ContentModeration.prototype.checkFile = async (_file, _mode, signal) => {
+    if (blockFile) throw new WebError('content-blocked', '拦截成品')
+    if (finishReview === 'wait') await new Promise(resolve => { finishReview = resolve; signal.addEventListener('abort', resolve, { once: true }) })
+  }
+  const config = { ...load('docker/server/config.ts').readConfig({ WEB_MODERATION_ENABLED: '1', OPENAI_API_KEY: ['fixture', 'key'].join('-') }), dataDir: dir, workDir: path.join(dir, 'work') }
+  const jobs = new (load('docker/server/jobs.ts').Jobs)(config, '')
+  const url = 'https://example.com/video'
+  try {
+    await assert.rejects(jobs.parse('owner', url), error => error.code === 'content-blocked')
+    assert.equal(jobs.parsed.size, 0, '来源被拦不能写入可下载的解析缓存')
+    blockSource = false
+    await jobs.parse('owner', url)
+    const blocked = jobs.submit('owner', { taskId: 'blocked', url, formatId: 'mp4' })
+    await jobs.executions.get(blocked.id)
+    assert.equal(blocked.status, 'error'); assert.equal(blocked.errorCode, 'content-blocked')
+    assert.equal(uploaded, 0, '抽帧命中不能上传或保存成品')
+    assert.equal(fs.existsSync(path.join(config.workDir, blocked.id)), false, '拦截后清理临时文件')
+    blockFile = false
+    const passed = jobs.submit('owner', { taskId: 'passed', url, formatId: 'mp4' })
+    await jobs.executions.get(passed.id)
+    assert.equal(passed.status, 'completed'); assert.equal(jobs.view(passed).fileExists, true)
+    assert.equal(uploaded, 1)
+    finishReview = 'wait'
+    const paused = jobs.submit('owner', { taskId: 'paused', url, formatId: 'mp4' })
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(typeof finishReview, 'function')
+    await jobs.pause('owner', 'paused')
+    assert.equal(paused.status, 'paused'); assert.equal(uploaded, 1, '审核期间取消后不能交付')
+  } finally { if (typeof finishReview === 'function') finishReview(); await jobs.close(); fs.rmSync(dir, { recursive: true, force: true }) }
+}
+await moderationJobChecks()
+async function moderationDeliveryChecks(sources = {}) {
+  const load = loader({ 'docker/server/api.ts': { requireScope: () => {} } }, { URL }, sources)
+  const config = load('docker/server/config.ts').readConfig({ WEB_MODERATION_ENABLED: '1', OPENAI_API_KEY: ['fixture', 'key'].join('-') })
+  const job = { id: 'legacy-file', owner: 'owner', status: 'completed', createdAt: Date.now(), file: { size: 10 } }
+  let opened = 0
+  const auth = { identity: async () => ({ owner: 'owner' }) }
+  const handler = load('docker/server/files.ts').createFiles(auth, {
+    config, jobs: new Map([[job.id, job]]), storage: { open: async () => { opened++; throw new Error('不应读取旧文件') } },
+  })
+  for (const prefix of ['/api/files/', '/api/v1/files/']) for (const method of ['GET', 'HEAD']) {
+    const response = { setHeader() {}, writeHead(status) { this.status = status; return this }, end() {} }
+    await handler.handle({ method, headers: { range: 'bytes=0-2' } }, response, new URL('https://example.com' + prefix + job.id))
+    assert.equal(response.status, 403, '网页/API 的 GET/HEAD/Range 均不能交付未审核成品')
+  }
+  assert.equal(opened, 0)
+}
+await moderationDeliveryChecks()
+for (const [file, before, after, check] of [
+  ['docker/server/moderation.ts', "result.categories.sexual || result.categories['sexual/minors'] === true || score >= threshold", 'false', moderationChecks],
+  ['docker/server/moderation.ts', 'if (!response.ok)', 'if (false)', moderationChecks],
+  ['docker/server/moderation.ts', "job.moderationPolicy === moderationPolicy(config.moderation)", 'true', moderationChecks],
+  ['docker/server/jobs.ts', 'await this.moderation.checkSource(info)', 'void 0', moderationJobChecks],
+  ['docker/server/jobs.ts', 'await this.moderation.checkFile(filePath, job.request!.mode, abort.signal)', 'void 0', moderationJobChecks],
+  ['docker/server/files.ts', 'if (!canDeliver(config, job))', 'if (false)', moderationDeliveryChecks],
+]) {
+  const source = fs.readFileSync(file, 'utf8'); assert.ok(source.includes(before))
+  await assert.rejects(check({ [file]: source.replace(before, after) }), '审核变异必须被拦住：' + before)
+}
+console.log('通过：审核分类、阈值、响应校验、封面出站、429 冷却、抽帧、旧文件保护、取消清理及 6 个变异反证')

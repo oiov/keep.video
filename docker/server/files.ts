@@ -8,6 +8,7 @@ import type { EventFields } from '../../shared/web-analytics'
 import { parseRange } from './storage'
 import { requireScope } from './api'
 import { HttpError } from './http'
+import { canDeliver } from './moderation'
 
 /** 网页与 API、local 与 R2 共用同一授权和交付账本。 */
 export function createFiles(auth: Auth, jobs: Pick<Jobs, 'jobs' | 'storage' | 'config'>, analytics?: Analytics) {
@@ -29,6 +30,7 @@ export function createFiles(auth: Auth, jobs: Pick<Jobs, 'jobs' | 'storage' | 'c
     let deliveryId: string | undefined
     try {
       if (!job.file || Date.now() - job.createdAt >= config.ttl) { fields.status = 404; res.writeHead(404).end(); return true }
+      if (!canDeliver(config, job)) { fields.status = 403; res.writeHead(403).end(); return true }
       try {
         const range = parseRange(req.headers.range, job.file.size)
         if (range) { fields.rangeStart = range.start; fields.rangeEnd = range.end }

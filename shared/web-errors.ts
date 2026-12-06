@@ -1,6 +1,6 @@
 import { classifyParseError, PARSE_MESSAGES } from './parse-error'
 
-export const webErrorCodes = [...Object.keys(PARSE_MESSAGES), 'busy', 'queue-full', 'parse-quota', 'download-quota', 'parse-required', 'timeout', 'too-large', 'storage', 'stopping', 'interrupted', 'stop-failed'] as const
+export const webErrorCodes = [...Object.keys(PARSE_MESSAGES), 'busy', 'queue-full', 'parse-quota', 'download-quota', 'parse-required', 'timeout', 'too-large', 'storage', 'stopping', 'interrupted', 'stop-failed', 'content-blocked', 'moderation-unavailable'] as const
 export class WebError extends Error {
   constructor(public code: string, message: string, public retryAfterSeconds?: number) { super(message) }
 }

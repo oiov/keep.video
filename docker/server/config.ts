@@ -35,7 +35,16 @@ export function readConfig(env = process.env) {
   const list = (name: string) => (env[name] || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean)
   const stripeSecret = env.STRIPE_SECRET_KEY || '', stripeWebhookSecret = env.STRIPE_WEBHOOK_SECRET || '', stripePriceId = env.STRIPE_PRICE_ID || ''
   if ([stripeSecret, stripeWebhookSecret, stripePriceId].some(Boolean) && ![authSecret, googleClientId, stripeSecret, stripeWebhookSecret, stripePriceId].every(Boolean)) throw new Error('Stripe 订阅配置不完整')
+  const moderationEnabled = env.WEB_MODERATION_ENABLED === '1'
+  if (env.WEB_MODERATION_ENABLED && !['0', '1'].includes(env.WEB_MODERATION_ENABLED)) throw new Error('WEB_MODERATION_ENABLED 仅支持 0 或 1')
+  const moderationKey = env.OPENAI_API_KEY?.trim() || ''
+  if (moderationEnabled && !moderationKey) throw new Error('启用内容审核必须配置 OPENAI_API_KEY')
+  const moderationFrames = positive('WEB_MODERATION_FRAMES', 12)
+  if (moderationFrames > 32) throw new Error('WEB_MODERATION_FRAMES 最多为 32')
+  const moderationThreshold = Number(env.WEB_MODERATION_SEXUAL_THRESHOLD || '0.8')
+  if (!Number.isFinite(moderationThreshold) || moderationThreshold <= 0 || moderationThreshold > 1) throw new Error('WEB_MODERATION_SEXUAL_THRESHOLD 必须大于 0 且不超过 1')
   return { storage, origin: origin.origin, dataDir, workDir, r2,
+    moderation: { enabled: moderationEnabled, apiKey: moderationKey, frames: moderationFrames, threshold: moderationThreshold },
     authSecret, googleClientId, googleClientSecret, adminEmails: list('ADMIN_EMAILS'), apiBetaEmails: list('API_BETA_EMAILS'), adminIds: list('ADMIN_USER_IDS'), apiBetaIds: list('API_BETA_USER_IDS'),
     stripeSecret, stripeWebhookSecret, stripePriceId,
     accountParseDaily: positive('ACCOUNT_PARSE_DAILY_LIMIT', 500), accountDownloadDaily: positive('ACCOUNT_DOWNLOAD_DAILY_LIMIT', 100),

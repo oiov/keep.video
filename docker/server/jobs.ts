@@ -16,6 +16,7 @@ import { SessionQuota } from './quota'
 import { StateStore } from './state'
 import { PlatformStore } from './platform-store'
 import { cleanupDownloadHistory } from './download-history'
+import { ContentModeration, canDeliver, moderationPolicy } from './moderation'
 
 const SOURCE_RETRY_DELAY = 5 * 60000
 
@@ -28,12 +29,13 @@ export interface Job {
   startedAt?: number; downloadEndedAt?: number; finishedAt?: number
   queueMs?: number; downloadMs?: number; uploadMs?: number
   request?: { mode: string; formatId: string; quality?: string; audioTrack?: string; subtitles: string[] }
+  moderationPolicy?: string
 }
 
 export class Jobs extends EventEmitter {
   jobs = new Map<string, Job>()
-  parsed = new Map<string, { time: number; info: any; context?: AnalyticsContext; parseId?: string }>()
-  parsedRecords = new Map<string, { owner: string; url: string; time: number; info: any; context?: AnalyticsContext; parseId: string }>()
+  parsed = new Map<string, { time: number; info: any; context?: AnalyticsContext; parseId?: string; moderationPolicy?: string }>()
+  parsedRecords = new Map<string, { owner: string; url: string; time: number; info: any; context?: AnalyticsContext; parseId: string; moderationPolicy?: string }>()
   running = 0
   parsing = 0
   closing = false
@@ -47,10 +49,12 @@ export class Jobs extends EventEmitter {
   readonly state: StateStore
   readonly platform: PlatformStore
   private closed = false
+  private moderation: ContentModeration
   storage: ReturnType<typeof createStorage>
   constructor(public config: Config, public proxy: string, private analytics?: Analytics) {
     super()
     this.setMaxListeners(100)
+    this.moderation = new ContentModeration(config.moderation)
     this.storage = createStorage(config)
     fs.mkdirSync(config.dataDir, { recursive: true })
     fs.mkdirSync(config.workDir, { recursive: true })
@@ -87,7 +91,7 @@ export class Jobs extends EventEmitter {
   persist(job: Job) { this.state.saveJob(job) }
   view(job: Job) {
     const expiresAt = job.createdAt + this.config.ttl
-    const fileExists = !!job.file && Date.now() < expiresAt
+    const fileExists = !!job.file && Date.now() < expiresAt && canDeliver(this.config, job)
     return { id: job.id, clientId: job.clientId, title: job.title, url: job.url, status: job.status, phase: job.phase, progress: job.progress, errorCode: job.errorCode, createdAt: new Date(job.createdAt).toISOString(), expiresAt: new Date(expiresAt).toISOString(), filePath: fileExists ? '/api/files/' + job.id : undefined, fileExists, quality: job.file?.name || '', format: job.file ? path.extname(job.file.name).slice(1) : '' }
   }
   list(owner: string) { return this.state.jobsForOwner(owner).map(j => this.view(this.jobs.get(j.id) || j)) }
@@ -115,11 +119,13 @@ export class Jobs extends EventEmitter {
       accepted = true
       this.analytics?.record('parse_requested', context, { entityId: parseId })
       const info = await parseWithYtdlp(input, '', this.proxy)
+      if (this.config.moderation.enabled) await this.moderation.checkSource(info)
       this.platform.finish('parse:' + parseId, 'success')
       const key = owner + ':' + input
+      const policy = this.config.moderation.enabled ? moderationPolicy(this.config.moderation) : undefined
       this.parsed.delete(key)
-      this.parsed.set(key, { time: Date.now(), info, context, parseId })
-      this.parsedRecords.set(parseId, { owner, url: input, time: Date.now(), info, context, parseId })
+      this.parsed.set(key, { time: Date.now(), info, context, parseId, moderationPolicy: policy })
+      this.parsedRecords.set(parseId, { owner, url: input, time: Date.now(), info, context, parseId, moderationPolicy: policy })
       while (this.parsed.size > PARSE_CACHE_LIMIT) this.parsed.delete(this.parsed.keys().next().value!)
       while (this.parsedRecords.size > PARSE_CACHE_LIMIT) this.parsedRecords.delete(this.parsedRecords.keys().next().value!)
       const { cacheFile, ...publicInfo } = info
@@ -152,6 +158,7 @@ export class Jobs extends EventEmitter {
     const record = typeof raw.parseId === 'string' ? this.parsedRecords.get(raw.parseId) : undefined
     const parsed = raw.parseId ? record?.owner === owner && record.url === raw.url ? record : undefined : this.parsed.get(owner + ':' + raw?.url)
     if (!parsed || Date.now() - parsed.time > 20 * 60000) throw new WebError('parse-required', '请先重新解析链接')
+    if (this.config.moderation.enabled && parsed.moderationPolicy !== moderationPolicy(this.config.moderation)) throw new WebError('parse-required', '请先重新解析链接')
     const reject = (error: WebError): never => {
       this.analytics?.record('job_rejected', parsed.context, { parseId: parsed.parseId, result: 'rejected', code: error.code })
       throw error
@@ -226,6 +233,11 @@ export class Jobs extends EventEmitter {
       if (job.status !== 'downloading' || result.paused) { if (job.status === 'downloading') job.status = 'paused'; return }
       const filePath = result.filePath
       if (!filePath || !path.resolve(filePath).startsWith(path.resolve(dir) + path.sep)) throw new Error('没有生成可下载文件')
+      if (this.config.moderation.enabled) {
+        await this.moderation.checkFile(filePath, job.request!.mode, abort.signal)
+        if (job.status !== 'downloading' || abort.signal.aborted) return
+        job.moderationPolicy = moderationPolicy(this.config.moderation)
+      }
       job.localPath = filePath
       job.phase = 'uploading'; this.emit('updated', job.owner)
       if (job.analytics) this.analytics?.record('job_stage', job.analytics, { entityId: job.analytics.entityId, phase: 'uploading' })
