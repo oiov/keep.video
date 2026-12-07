@@ -114,6 +114,12 @@ try {
    // 首页把「保存视频」类需求词交给落地页，不能只靠首页自己去排。
    assert(html.includes('href="/'+prefix+'save-video/"'),'首页缺少保存视频落地页入口：'+route)
   }
+  if(route.endsWith('/guides/')) {
+   const h1Index=html.indexOf('<h1')
+   const h2Index=html.indexOf('<h2')
+   const h3Index=html.indexOf('<h3')
+   assert(h1Index>=0&&h2Index>h1Index&&h3Index>h2Index,'指南索引页不得从 H1 直接跳到 H3：'+route)
+  }
   const article=route.includes('-video-downloader/')||/\/guides\/[^/]+\/$/.test(route)
   if(route.includes('-video-downloader/')||route.endsWith('/guides/getting-started/')) {
    for(const word of modeWords[language]) {
@@ -183,6 +189,16 @@ try {
  const sitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8')
  assert.equal((sitemap.match(/<loc>/g)||[]).length,144)
  assert(fs.readFileSync(path.join(out,'robots.txt'),'utf8').includes('Sitemap: https://seo-check.test/sitemap.xml'))
+ // 校验多语言词典不含已知严重机翻（品牌误译与 watch 误译为手表/时钟），并确认新增工具路由生效。
+ assert(toolRoutes.includes('vimeo-video-downloader')&&toolRoutes.includes('bilibili-video-downloader'),'Vimeo 与 Bilibili 平台页必须接入页内工具')
+ const localeFiles=fs.readdirSync(path.join(root,'website/locales')).filter(f=>f.endsWith('.json'))
+ for(const file of localeFiles) {
+  const content=fs.readFileSync(path.join(root,'website/locales',file),'utf8')
+  assert(!content.includes('Video behalten'),'德语词典不得把品牌名误译为 Video behalten：'+file)
+  const dict=JSON.parse(content)
+  const watchValue=dict['Copy the full watch or Shorts URL into the app. Confirm the title and choose a returned format. Live streams and playlists differ from individual videos; availability depends on the parsed source.']||''
+  assert(!/reloj|montre|時計|시계|relógio/i.test(watchValue),'watch URL 不得误译为手表或时钟：'+file)
+ }
  const social=fs.readFileSync(path.join(out,'assets/social.png'))
  assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630)
  build({SITE_URL:'https://keep.video'})

@@ -27,3 +27,4 @@ app.config.errorHandler = (err, _instance, info) => {
 const restoreInput = takeFallbackInput()
 app.mount('#app')
 restoreInput()
+window.dispatchEvent(new CustomEvent('keep:analytics', { detail: { name: 'tool_view' } }))

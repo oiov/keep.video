@@ -2,6 +2,7 @@ export const platforms = [
   {
     "slug": "youtube-video-downloader",
     "name": "YouTube",
+    "updated": "2026-12-07",
     "category": [
       "YouTube 下载指南",
       "YOUTUBE GUIDE"
@@ -17,6 +18,10 @@ export const platforms = [
     "intro": [
       "使用 Keep Video 在线保存已获授权的 YouTube 公开内容，无需安装；也可使用桌面版。了解画质、音频与字幕，可用性取决于来源。",
       "Save permitted public YouTube content online with Keep Video, or use the desktop app. Learn about quality, audio and subtitles."
+    ],
+    "onlineNote": [
+      "上方工具可直接在线解析公开的 YouTube 视频页（watch）与 Shorts 链接，无需安装，支持选择来源返回的画质、多音轨、MP3 或已有字幕。需要登录、年龄验证或本机 Cookie 的内容请改用桌面版。",
+      "Use the tool above to parse public YouTube watch and Shorts links online with no installation, then pick an available quality, audio track, MP3 or existing captions. For age-restricted or sign-in-only videos, use the desktop app on your own computer."
     ],
     "sections": [
       [
@@ -78,6 +83,7 @@ export const platforms = [
   {
     "slug": "bilibili-video-downloader",
     "name": "Bilibili",
+    "updated": "2026-12-07",
     "category": [
       "Bilibili 下载指南",
       "BILIBILI GUIDE"
@@ -87,12 +93,16 @@ export const platforms = [
       "Bilibili Video Downloader — Online & Desktop"
     ],
     "description": [
-      "使用 Keep Video 在线保存已获授权的 Bilibili 公开内容，无需安装；也可使用桌面版。了解BV 链接、分 P 与画质限制，可用性取决于来源。",
+      "使用 Keep Video 在线保存已获授权的 Bilibili 公开内容，无需安装；也可使用桌面版。了解 BV 链接、分 P 与画质限制，可用性取决于来源。",
       "Save permitted public Bilibili content online with Keep Video, or use the desktop app. Learn about BV links, video parts and quality limits."
     ],
     "intro": [
-      "使用 Keep Video 在线保存已获授权的 Bilibili 公开内容，无需安装；也可使用桌面版。了解BV 链接、分 P 与画质限制，可用性取决于来源。",
+      "使用 Keep Video 在线保存已获授权的 Bilibili 公开内容，无需安装；也可使用桌面版。了解 BV 链接、分 P 与画质限制，可用性取决于来源。",
       "Save permitted public Bilibili content online with Keep Video, or use the desktop app. Learn about BV links, video parts and quality limits."
+    ],
+    "onlineNote": [
+      "上方工具可直接在线解析公开的 Bilibili 链接（支持完整 BV 视频页或 b23.tv 分享链接，无需安装）。在线版无法使用本机登录态；需要大会员高画质或登录权限时，请改用桌面版，并在本机配置你自己的账号会话。",
+      "Use the tool above to parse public Bilibili links online (full BV video pages or b23.tv share links) with no installation. The online tool cannot use your local sign-in session; for higher qualities or member-only streams, use the desktop app with your own session."
     ],
     "sections": [
       [
@@ -306,6 +316,7 @@ export const platforms = [
   {
     "slug": "vimeo-video-downloader",
     "name": "Vimeo",
+    "updated": "2026-12-07",
     "category": [
       "Vimeo 下载指南",
       "VIMEO GUIDE"
@@ -321,6 +332,10 @@ export const platforms = [
     "intro": [
       "使用 Keep Video 在线保存已获授权的 Vimeo 公开内容，无需安装；也可使用桌面版。了解来源画质、作者下载与隐私限制，可用性取决于来源。",
       "Save permitted public Vimeo content online with Keep Video, or use the desktop app. Learn about source quality, creator downloads and privacy limits."
+    ],
+    "onlineNote": [
+      "上方工具可直接在线解析公开的 Vimeo 视频页链接，无需安装，并按来源返回的 MP4、MP3 或字幕轨保存到设备。受密码保护、限定嵌入域名或需要登录的 Vimeo 视频不会在在线版解锁；如有授权访问，请使用桌面版。",
+      "Use the tool above to parse public Vimeo video page links online with no installation and save returned MP4, MP3 or subtitle tracks to your device. Password-protected, domain-restricted or sign-in-only Vimeo videos are not unlocked online; use the desktop app when you have authorized access."
     ],
     "sections": [
       [

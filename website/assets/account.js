@@ -1,5 +1,32 @@
 // 公开页面只读取最小登录状态；私有数据由服务端 Dashboard 逐次鉴权。
 (() => {
+  // 首触点归因仅保存清洗后的枚举分类，不存原始 URL、查询串或凭据，供跨页跳转至工具页复用。
+  try {
+    const key = 'keep:first-touch'
+    const params = new URLSearchParams(location.search)
+    const classify = (raw, ownHost) => {
+      let host = String(raw || '').trim().toLowerCase()
+      if (!host) return 'direct_or_unknown'
+      try { host = new URL(host.includes('://') ? host : 'https://' + host).hostname } catch { return 'other' }
+      const matches = domain => host === domain || host.endsWith('.' + domain)
+      if (ownHost && host === ownHost) return 'internal'
+      if (matches('chatgpt.com') || matches('chat.openai.com') || host === 'chatgpt') return 'chatgpt'
+      if (['google.com', 'bing.com', 'baidu.com', 'duckduckgo.com', 'yahoo.com', 'yandex.com'].some(matches) || ['google', 'bing', 'baidu'].includes(host)) return 'search'
+      if (['x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'tiktok.com', 'reddit.com'].some(matches)) return 'social'
+      return 'other'
+    }
+    const isExternal = value => value && value !== 'direct_or_unknown' && value !== 'internal'
+    let saved = {}
+    try { saved = JSON.parse(sessionStorage.getItem(key) || '{}') || {} } catch { saved = {} }
+    const utm = classify(params.get('utm_source') || '')
+    const referrer = classify(document.referrer, location.hostname)
+    const isSavedExternal = value => ['chatgpt', 'search', 'social', 'other'].includes(value)
+    const next = {
+      utm: isSavedExternal(saved.utm) ? saved.utm : (isExternal(utm) ? utm : 'direct_or_unknown'),
+      referrer: isSavedExternal(saved.referrer) ? saved.referrer : (isExternal(referrer) ? referrer : 'direct_or_unknown'),
+    }
+    if (isExternal(next.utm) || isExternal(next.referrer)) sessionStorage.setItem(key, JSON.stringify(next))
+  } catch { /* 隐私模式或禁用存储时静默回退到当前页归因。 */ }
   const dialog = document.querySelector('.login-dialog')
   if (!dialog) return
   const triggers = [...document.querySelectorAll('[data-login-trigger]')]

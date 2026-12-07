@@ -1,6 +1,6 @@
 import { t } from '../../src/i18n'
 import { webErrorKey } from '../../shared/web-errors'
-import { browserContext } from './analytics'
+import { browserContext, trackGtagDownloadResult, trackGtagFileSave, trackGtagParseResult, trackGtagToolView } from './analytics'
 
 /**
  * Web 环境的 window.electronAPI 适配器。
@@ -112,12 +112,16 @@ export function installWebBridge() {
   }
   window.addEventListener('keep:analytics', event => {
     const name = (event as CustomEvent).detail?.name
-    if (name === 'tool_view') void connect().then(() => track(name)).catch(() => {})
+    if (name === 'tool_view') {
+      trackGtagToolView()
+      void connect().then(() => track(name)).catch(() => {})
+    }
     else if (name === 'example_selected') track(name)
   })
   async function saveFile(filePath: string) {
     if (!/^\/api\/files\/[a-zA-Z0-9-]+$/.test(filePath)) return { success: false, error: t('web.requestFailed') }
     track('file_save_clicked', filePath.split('/').pop())
+    trackGtagFileSave()
     const response = await fetch(filePath, { method: 'HEAD', cache: 'no-store' }).catch(() => null)
     if (!response?.ok) return { success: false, error: t(response?.status === 404 ? 'web.expired' : 'web.requestFailed') }
     const link = document.createElement('a'); link.href = filePath; link.download = ''; link.click()
@@ -169,14 +173,31 @@ export function installWebBridge() {
     ytdlp: {
       accelerationStatus: (manual?: string) => invoke('ytdlp:accelerationStatus', manual),
       parse: async (url: string, cookiesFile?: string, proxy?: string) => {
-        const info: any = await invoke('ytdlp:parse', url, cookiesFile, proxy)
+        let info: any
+        try {
+          info = await invoke('ytdlp:parse', url, cookiesFile, proxy)
+        } catch (error: any) {
+          trackGtagParseResult(url, 'error', typeof error?.code === 'string' ? error.code : 'unknown')
+          throw error
+        }
+        trackGtagParseResult(url, 'success')
         // 引擎的展示标签固定为中文；网页按当前语言展示，来源标题保持原样。
         for (const format of info.formats || []) if (format.quality === '最佳画质') format.quality = t('settings.qualityBest')
         for (const format of info.audioFormats || []) if (format.quality === '音频') format.quality = t('formats.audioHeader', { count: 1 })
         if (info.parseNotice) info.parseNotice = ''
         return info
       },
-      download: (options: any) => invoke('ytdlp:download', options),
+      download: async (options: any) => {
+        const sourceUrl = typeof options?.url === 'string' ? options.url : ''
+        try {
+          const result: any = await invoke('ytdlp:download', options)
+          trackGtagDownloadResult(sourceUrl, result?.paused ? 'paused' : 'completed')
+          return result
+        } catch (error: any) {
+          trackGtagDownloadResult(sourceUrl, 'error', typeof error?.code === 'string' ? error.code : 'unknown')
+          throw error
+        }
+      },
       pauseDownload: (taskId: string) => invoke('ytdlp:pauseDownload', taskId),
     },
 

@@ -189,14 +189,14 @@
   "Save video, audio and subtitles online, without installing an app. Paste a public link, choose an available format, then save the finished file to your device.": "Speichern Sie Video, Audio und Untertitel online, ohne eine App zu installieren. Fügen Sie einen öffentlichen Link ein, wählen Sie ein verfügbares Format und speichern Sie dann die fertige Datei auf Ihrem Gerät.",
   "Start right in your browser, or choose the desktop app.": "Starten Sie direkt in Ihrem Browser oder wählen Sie die Desktop-App.",
   "The online form needs JavaScript. Enable it and refresh, or use the desktop app.": "Das Online-Formular benötigt JavaScript. Aktivieren Sie es und aktualisieren Sie es oder verwenden Sie die Desktop-App.",
-  "Use Keep Video in your browser to save video, audio and subtitles from public links. No installation needed. Desktop apps are also available for macOS, Windows and Linux. Source availability varies.": "Verwenden Sie „Video behalten“ in Ihrem Browser, um Video, Audio und Untertitel von öffentlichen Links zu speichern. Keine Installation erforderlich. Desktop-Apps sind auch für macOS, Windows und Linux verfügbar. Die Verfügbarkeit der Quellen variiert.",
+  "Use Keep Video in your browser to save video, audio and subtitles from public links. No installation needed. Desktop apps are also available for macOS, Windows and Linux. Source availability varies.": "Verwenden Sie Keep Video in Ihrem Browser, um Video, Audio und Untertitel von öffentlichen Links zu speichern. Keine Installation erforderlich. Desktop-Apps sind auch für macOS, Windows und Linux verfügbar. Die Verfügbarkeit der Quellen variiert.",
   "Use online": "Online nutzen",
   "Use your browser on a phone or computer": "Verwenden Sie Ihren Browser auf einem Telefon oder Computer",
   "Video, audio & subtitle downloader — online and desktop": "Video-, Audio- und Untertitel-Downloader – online und auf dem Desktop",
   "Video, audio and subtitles, right in your browser.<br>Paste a link to get started. No installation needed.": "Video, Audio und Untertitel direkt im Browser.<br>Einfach einen Link einfügen. Keine Installation nötig.",
   "What happens to my files and tasks?": "Was passiert mit meinen Dateien und Aufgaben?",
   "When the task is ready, select Save to device. File links expire, so save your copy promptly.": "Wenn die Aufgabe fertig ist, wählen Sie „Auf Gerät speichern“. Dateilinks laufen ab. Speichern Sie Ihre Kopie daher umgehend.",
-  "Which sources work?": "Which sources work?",
+  "Which sources work?": "Welche Quellen funktionieren?",
   "Works in your browser · No installation": "Funktioniert in Ihrem Browser · Keine Installation",
   "YOUR ONLINE VIDEO DOWNLOADER": "VIDEOS DIREKT IM BROWSER SPEICHERN",
   "HELP & CONTACT": "HILFE & KONTAKT",
@@ -319,5 +319,8 @@
   "YouTube video downloader": "YouTube-Videos herunterladen",
   "Save X / Twitter videos": "Videos von X / Twitter speichern",
   "Save Facebook videos": "Facebook-Videos speichern",
-  "Troubleshooting": "Fehlerbehebung"
+  "Troubleshooting": "Fehlerbehebung",
+  "Use the tool above to parse public YouTube watch and Shorts links online with no installation, then pick an available quality, audio track, MP3 or existing captions. For age-restricted or sign-in-only videos, use the desktop app on your own computer.": "Nutzen Sie das Tool oben, um öffentliche YouTube-Watch- und Shorts-Links ohne Installation online zu analysieren und eine verfügbare Qualität, Tonspur, MP3 oder vorhandene Untertitel auszuwählen. Für altersbeschränkte oder anmeldepflichtige Videos verwenden Sie die Desktop-App auf Ihrem Computer.",
+  "Use the tool above to parse public Bilibili links online (full BV video pages or b23.tv share links) with no installation. The online tool cannot use your local sign-in session; for higher qualities or member-only streams, use the desktop app with your own session.": "Nutzen Sie das Tool oben, um öffentliche Bilibili-Links (vollständige BV-Videoseiten oder b23.tv-Freigabelinks) ohne Installation online zu analysieren. Das Online-Tool kann keine lokale Anmeldung nutzen; für höhere Auflösungen oder Mitgliederinhalte verwenden Sie die Desktop-App mit Ihrer eigenen Sitzung.",
+  "Use the tool above to parse public Vimeo video page links online with no installation and save returned MP4, MP3 or subtitle tracks to your device. Password-protected, domain-restricted or sign-in-only Vimeo videos are not unlocked online; use the desktop app when you have authorized access.": "Nutzen Sie das Tool oben, um öffentliche Vimeo-Videoseiten-Links ohne Installation online zu analysieren und verfügbare MP4-, MP3- oder Untertitelspuren auf Ihrem Gerät zu speichern. Passwortgeschützte, domainbeschränkte oder anmeldepflichtige Vimeo-Videos werden online nicht entsperrt; nutzen Sie bei berechtigtem Zugriff die Desktop-App."
 }

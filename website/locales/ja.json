@@ -43,7 +43,7 @@
   "Cookie access errors": "Cookie アクセスエラー",
   "Copy a video or Reel URL": "ビデオまたはリールの URL をコピーする",
   "Copy the Vimeo video page URL. For an embedded player, first check whether you can access its Vimeo page. Successful embedded playback does not necessarily mean downloads are permitted.": "Vimeo ビデオ ページの URL をコピーします。埋め込みプレーヤーの場合は、まず Vimeo ページにアクセスできるかどうかを確認してください。埋め込み再生が成功しても、ダウンロードが許可されるとは限りません。",
-  "Copy the full watch or Shorts URL into the app. Confirm the title and choose a returned format. Live streams and playlists differ from individual videos; availability depends on the parsed source.": "完全な時計またはショート URL をアプリにコピーします。タイトルを確認し、返される形式を選択します。ライブ ストリームとプレイリストは個々のビデオとは異なります。利用できるかどうかは解析されたソースによって異なります。",
+  "Copy the full watch or Shorts URL into the app. Confirm the title and choose a returned format. Live streams and playlists differ from individual videos; availability depends on the parsed source.": "動画ページ（watch）または Shorts の完全な URL をアプリにコピーします。タイトルを確認し、表示された形式を選択します。ライブ配信や再生リストは単体動画とは異なり、利用できるかは解析元の状況によります。",
   "Copy the share URL for an individual TikTok video, without surrounding text. If a short URL fails, open it in a browser and paste the complete video address into the app.": "個々の TikTok ビデオの共有 URL を周囲のテキストなしでコピーします。短縮 URL が失敗した場合は、ブラウザで開き、完全なビデオ アドレスをアプリに貼り付けます。",
   "Do I need an account or upload cookies?": "アカウントや Cookie のアップロードが必要ですか?",
   "Does every site and quality work?": "すべてのサイトと品質は機能しますか?",
@@ -319,5 +319,8 @@
   "YouTube video downloader": "YouTube の動画をダウンロード",
   "Save X / Twitter videos": "X / Twitter の動画を保存",
   "Save Facebook videos": "Facebook の動画を保存",
-  "Troubleshooting": "トラブルシューティング"
+  "Troubleshooting": "トラブルシューティング",
+  "Use the tool above to parse public YouTube watch and Shorts links online with no installation, then pick an available quality, audio track, MP3 or existing captions. For age-restricted or sign-in-only videos, use the desktop app on your own computer.": "上のツールから公開 YouTube 動画ページや Shorts のリンクをインストール不要でオンライン解析し、取得できる画質・音声トラック・MP3・既存字幕を選んで保存できます。年齢制限やログインが必要な動画はデスクトップ版をご利用ください。",
+  "Use the tool above to parse public Bilibili links online (full BV video pages or b23.tv share links) with no installation. The online tool cannot use your local sign-in session; for higher qualities or member-only streams, use the desktop app with your own session.": "上のツールから公開 Bilibili リンク（BV 動画ページや b23.tv 共有リンク）をインストール不要でオンライン解析できます。オンライン版はローカルのログイン状態を利用できないため、高画質や会員向けストリームにはデスクトップ版をご利用ください。",
+  "Use the tool above to parse public Vimeo video page links online with no installation and save returned MP4, MP3 or subtitle tracks to your device. Password-protected, domain-restricted or sign-in-only Vimeo videos are not unlocked online; use the desktop app when you have authorized access.": "上のツールから公開 Vimeo 動画ページのリンクをインストール不要でオンライン解析し、取得できる MP4・MP3・字幕トラックを端末に保存できます。パスワード保護・ドメイン制限・ログイン必須の動画はオンラインでは解除されないため、権限がある場合はデスクトップ版をご利用ください。"
 }

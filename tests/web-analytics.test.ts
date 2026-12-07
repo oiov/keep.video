@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { cleanContext, sourceCategory, platformCategory, type AnalyticsEvent } from '../shared/web-analytics'
+import { FIRST_TOUCH_KEY, resolveAttribution, toolRouteSlug } from '../docker/web/analytics'
 import { webErrorCode, webErrorKey, WebError } from '../shared/web-errors'
 import { buildReport } from '../docker/server/report'
 
@@ -127,5 +128,26 @@ describe('网页统计口径', () => {
     expect(report.delivery).toMatchObject({ requests: 4, completedFullResponses: 0, completedRangeResponses: 2, headRequests: 1, streamedBytes: 13, abortedResponses: 1 })
     expect(report.jobs.completionRatePercent).toBeNull()
     expect(report.coverage.siteVisitors).toBeNull()
+  })
+  it('跨页跳转保留首次站外归因，且仅持久化清洗后的枚举白名单', () => {
+    const data = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => { data.set(key, value) },
+    }
+    // 首次从 Google 搜索落到内容页，随后站内跳转到 /app/ 时仍保留 search 来源。
+    expect(resolveAttribution({ search: '?q=secret&utm_source=chatgpt.com', referrer: 'https://www.google.com/search?q=private', hostname: 'keep.video' }, storage)).toEqual({ utm: 'chatgpt', referrer: 'search' })
+    const stored = data.get(FIRST_TOUCH_KEY) || ''
+    expect(stored).not.toContain('secret')
+    expect(stored).not.toContain('private')
+    expect(JSON.parse(stored)).toEqual({ utm: 'chatgpt', referrer: 'search' })
+    expect(resolveAttribution({ search: '', referrer: 'https://keep.video/youtube-video-downloader/', hostname: 'keep.video' }, storage)).toEqual({ utm: 'chatgpt', referrer: 'search' })
+    // 损坏或伪造的存储值会被白名单丢弃，不污染当前事件。
+    data.set(FIRST_TOUCH_KEY, JSON.stringify({ utm: 'https://evil.example/?token=1', referrer: 'internal' }))
+    expect(resolveAttribution({ search: '', referrer: 'https://keep.video/', hostname: 'keep.video' }, storage)).toEqual({ utm: 'direct_or_unknown', referrer: 'internal' })
+    expect(toolRouteSlug('/pt-br/youtube-video-downloader/')).toBe('youtube-video-downloader')
+    expect(toolRouteSlug('/zh/vimeo-video-downloader/')).toBe('vimeo-video-downloader')
+    expect(toolRouteSlug('/bilibili-video-downloader/')).toBe('bilibili-video-downloader')
+    expect(toolRouteSlug('/guides/audio/')).toBe('other')
   })
 })
