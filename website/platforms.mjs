@@ -76,6 +76,8 @@ export const platforms = [
       ]
     ],
     "related": [
+      "youtube-to-mp3",
+      "video-subtitle-downloader",
       "getting-started",
       "troubleshooting"
     ]

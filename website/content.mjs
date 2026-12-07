@@ -22,7 +22,7 @@ export const guides = [
       [['准备 FFmpeg', 'Prepare FFmpeg'], ['在“设置 → 运行依赖”确认 FFmpeg 可用。来源音频可能是 AAC、Opus 等格式，保存成 MP3 需要转码。网络下载结束后仍在处理，通常是转换尚未完成。', 'Confirm FFmpeg is available in Settings → Runtime dependencies. Sources may provide AAC, Opus or other formats, so saving as MP3 needs conversion. Processing can continue after the network download finishes.']],
       [['检查音质和内容', 'Check quality and content'], ['用播放器试听开头、中间和结尾，确认没有缺段或错误音轨。提高输出码率不能找回来源丢失的细节；更好的合法来源通常更有效。', 'Listen to the beginning, middle and end to check for missing sections or the wrong track. A higher output bitrate cannot recover detail missing from the source; a better authorized source is more useful.']],
       [['转换失败时', 'If conversion fails'], ['检查磁盘空间、目录权限和 FFmpeg 状态。若失败发生在解析阶段，更新 yt-dlp，并参考故障指南检查登录状态或网站变化。', 'Check free disk space, folder permissions and FFmpeg. If parsing failed instead, update yt-dlp and use the troubleshooting guide to investigate login requirements or site changes.']],
-    ], related: ['getting-started', 'troubleshooting'],
+    ], related: ['youtube-to-mp3', 'getting-started', 'troubleshooting'],
   },
   {
     slug: 'subtitles', category: ['字幕工作流', 'SUBTITLE WORKFLOW'],
@@ -34,7 +34,7 @@ export const guides = [
       [['理解字幕来源', 'Understand caption sources'], ['是否有字幕以及能否下载，取决于网站和视频。自动字幕可能含有识别错误，专有名词、数字和多人对话需要核对。没有列出的语言不会自动生成。', 'Availability depends on the website and video. Automatic captions can contain errors, especially in names, numbers and overlapping speech. Missing languages are not automatically generated.']],
       [['让字幕与视频对应', 'Match subtitles to the video'], ['SRT 包含时间码与文本。把字幕与对应视频放在同一目录，按播放器要求加载；相同的文件名主体有助于部分播放器自动识别。剪辑后的视频可能需要调整字幕时间。', 'SRT contains timecodes and text. Keep it beside the matching video and load it in your player. Matching base filenames help some players detect subtitles. Edited videos may need timing adjustments.']],
       [['找不到字幕时', 'When no captions are found'], ['先在原网站确认字幕存在，再检查登录状态并更新引擎。来源没有可下载轨道时，需要另行使用转写工具，重复下载视频不会增加字幕。', 'Confirm captions exist on the original site, then check your login state and update the engine. If the source exposes no downloadable track, use a separate transcription tool. Downloading the video again does not create captions.']],
-    ], related: ['getting-started', 'troubleshooting'],
+    ], related: ['video-subtitle-downloader', 'getting-started', 'troubleshooting'],
   },
   {
     slug: 'troubleshooting', category: ['故障排查', 'TROUBLESHOOTING'],

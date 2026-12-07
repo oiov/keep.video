@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { readFileSync } from 'node:fs'
-const landingRoutes = ['app', 'save-video', 'save-video-from-twitter', 'save-video-from-facebook']
+const landingRoutes = ['app', 'save-video', 'save-video-from-twitter', 'save-video-from-facebook', 'youtube-to-mp3', 'video-subtitle-downloader']
 const toolRoutes = JSON.parse(readFileSync(new URL('../shared/tool-routes.json', import.meta.url), 'utf8'))
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -60,7 +60,7 @@ function checkUmamiTag(html,enabled) {
 }
 function checkGooglePages(enabled) {
  const pages=files(out).filter(file=>file.endsWith('index.html'))
- assert.equal(pages.length,144)
+ assert.equal(pages.length,162)
  for(const file of pages) { const html=fs.readFileSync(file,'utf8'); checkGoogleTag(html,enabled); checkUmamiTag(html,enabled) }
 }
 // 每种语言独立锁定双端定位，不能只验证词条存在或从生产文案生成预期值。
@@ -89,7 +89,7 @@ function checkCapabilities(html, prefix, language) {
 try {
  build({SITE_URL:'https://seo-check.test'})
  const pages=files(out).filter(f=>f.endsWith('index.html'))
- assert.equal(pages.length,144)
+ assert.equal(pages.length,162)
  for(const platform of ['youtube','bilibili','tiktok','instagram','vimeo']) for(const prefix of ['', 'zh/', 'es/', 'pt-br/', 'de/', 'fr/', 'ja/', 'ko/', 'ru/']) {
   const html=fs.readFileSync(path.join(out,prefix+platform+'-video-downloader/index.html'),'utf8')
   assert(html.includes('support@keep.video'))
@@ -187,10 +187,15 @@ try {
   }
  }
  const sitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8')
- assert.equal((sitemap.match(/<loc>/g)||[]).length,144)
+ assert.equal((sitemap.match(/<loc>/g)||[]).length,162)
  assert(fs.readFileSync(path.join(out,'robots.txt'),'utf8').includes('Sitemap: https://seo-check.test/sitemap.xml'))
  // 校验多语言词典不含已知严重机翻（品牌误译与 watch 误译为手表/时钟），并确认新增工具路由生效。
  assert(toolRoutes.includes('vimeo-video-downloader')&&toolRoutes.includes('bilibili-video-downloader'),'Vimeo 与 Bilibili 平台页必须接入页内工具')
+ assert(toolRoutes.includes('youtube-to-mp3')&&toolRoutes.includes('video-subtitle-downloader'),'YouTube 转 MP3 与字幕下载落地页必须接入页内工具')
+  for(const prefix of ['', 'zh/', 'es/', 'pt-br/', 'de/', 'fr/', 'ja/', 'ko/', 'ru/']) {
+   assert(fs.readFileSync(path.join(out,prefix+'guides/audio/index.html'),'utf8').includes('href="/'+prefix+'youtube-to-mp3/"'),'音频指南缺少 YouTube 转 MP3 工具页入口')
+   assert(fs.readFileSync(path.join(out,prefix+'guides/subtitles/index.html'),'utf8').includes('href="/'+prefix+'video-subtitle-downloader/"'),'字幕指南缺少字幕下载工具页入口')
+  }
  const localeFiles=fs.readdirSync(path.join(root,'website/locales')).filter(f=>f.endsWith('.json'))
  for(const file of localeFiles) {
   const content=fs.readFileSync(path.join(root,'website/locales',file),'utf8')
@@ -220,5 +225,5 @@ try {
  assert(!preview.includes('hreflang="x-default"'))
  assert(!fs.readFileSync(path.join(out,'sitemap.xml'),'utf8').includes('<loc>'))
  for(const invalid of ['http://site.test','https://site.test/path','https://site.test?key=a','https://user:password@site.test','https://example.com'])assert.throws(()=>build({SITE_URL:invalid}))
- console.log('官网校验通过：144 个九语言页面、独立元数据、语言回链、JSON-LD、资源、生产/预览模式、GA4 来源隔离与域名校验。')
+ console.log('官网校验通过：162 个九语言页面、独立元数据、语言回链、JSON-LD、资源、生产/预览模式、GA4 来源隔离与域名校验。')
 } finally {execFileSync(process.execPath,['scripts/build-website.mjs'],{cwd:root,stdio:'pipe'})}

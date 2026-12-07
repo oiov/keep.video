@@ -148,6 +148,8 @@ describe('网页统计口径', () => {
     expect(toolRouteSlug('/pt-br/youtube-video-downloader/')).toBe('youtube-video-downloader')
     expect(toolRouteSlug('/zh/vimeo-video-downloader/')).toBe('vimeo-video-downloader')
     expect(toolRouteSlug('/bilibili-video-downloader/')).toBe('bilibili-video-downloader')
+    expect(toolRouteSlug('/youtube-to-mp3/')).toBe('youtube-to-mp3')
+    expect(toolRouteSlug('/de/video-subtitle-downloader/')).toBe('video-subtitle-downloader')
     expect(toolRouteSlug('/guides/audio/')).toBe('other')
   })
 })

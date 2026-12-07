@@ -103,6 +103,8 @@ function shell(lang, slug, title, description, body, crumbs = [], updatedIso = U
     ['app', online.use],
     ['save-video', ['在线保存视频', 'Save video online']],
     ['youtube-video-downloader', ['YouTube 视频下载', 'YouTube video downloader']],
+    ['youtube-to-mp3', ['YouTube 转 MP3', 'YouTube to MP3']],
+    ['video-subtitle-downloader', ['视频字幕下载（SRT）', 'Video subtitle downloader']],
     ['save-video-from-twitter', ['保存 X / Twitter 视频', 'Save X / Twitter videos']],
     ['save-video-from-facebook', ['保存 Facebook 视频', 'Save Facebook videos']],
     ['download', ['下载中心', 'Downloads']],
@@ -177,13 +179,15 @@ function landingPage(landing, lang) {
   const next = landingBySlug[slug]
   return '<a href="' + url(lang, slug) + '">' + esc(t(next.h1)) + ' ↗</a>'
  }).join('') + '</div></section>'
- const guides = '<section class="web-related"><h2>' + t(['相关指南', 'Related guides']) + '</h2><div class="web-platforms">' + landing.related.map(slug => {
-  const next = platforms.find(p => p.slug === slug)
-  return '<a href="' + url(lang, slug) + '">' + esc(next.name) + ' ↗</a>'
+ const relatedGuides = '<section class="web-related"><h2>' + t(['相关指南', 'Related guides']) + '</h2><div class="web-platforms">' + landing.related.map(slug => {
+  const platform = platforms.find(p => p.slug === slug)
+  if (platform) return '<a href="' + url(lang, slug) + '">' + esc(platform.name) + ' ↗</a>'
+  const guide = guides.find(g => g.slug === slug)
+  return '<a href="' + url(lang, 'guides/' + slug) + '">' + esc(t(guide.title)) + ' ↗</a>'
  }).join('') + '</div></section>'
  return '<section class="web-intro"><h1>' + t(landing.h1) + '</h1><p>' + t(landing.lead) + '</p></section>' +
   toolMount(lang, landing.slug) +
-  '<section class="web-info"><h2>' + t(online.steps) + '</h2>' + steps + formatTable(lang) + sections + '<div class="web-faq"><h2>' + t(online.faq) + '</h2><div>' + faqs + '</div></div>' + siblings + guides +
+  '<section class="web-info"><h2>' + t(online.steps) + '</h2>' + steps + formatTable(lang) + sections + '<div class="web-faq"><h2>' + t(online.faq) + '</h2><div>' + faqs + '</div></div>' + siblings + relatedGuides +
   '<p class="web-note">' + t(online.rights) + '</p><a class="text-link" href="' + url(lang, 'download') + '">' + t(online.desktopNote) + ' ↗</a></section>'
 }
 
@@ -223,7 +227,7 @@ for (const lang of locales.keys()) {
   const updatedIso = g.updated || UPDATED_ISO
   // 带工具的平台页把工具放在标题之后、正文之前：搜索进来第一屏就能用，说明留到工具下方。
   const toolSlot = toolSlugs.includes(g.slug) ? toolMount(lang, slug, 'tool-slot') : ''
-  const content = '<article class="article"><header><p class="label">' + t(g.category) + '</p><h1>' + esc(t(g.title)) + '</h1><p class="intro">' + esc(t(g.intro)) + '</p><p class="label">' + esc(updatedLabel(lang, updatedIso)) + '</p></header>' + toolSlot + '<nav class="toc" aria-label="' + t(['本文目录', 'On this page']) + '"><strong>' + t(['本文内容', 'On this page']) + '</strong><a href="#online-workflow">' + t(online.title) + '</a><a href="#desktop-workflow">' + t(desktopHeading) + '</a>' + g.sections.map((s,i) => '<a href="#step-' + i + '">' + esc(t(s[0])) + '</a>').join('') + '</nav>' + articleOnline(lang, g) + '<section id="desktop-workflow" class="desktop-workflow"><h2>' + t(desktopHeading) + '</h2><p>' + t(desktopNote) + '</p>' + g.sections.map((s,i) => '<section id="step-' + i + '"><h3>' + esc(t(s[0])) + '</h3><p>' + esc(t(s[1])) + '</p></section>').join('') + '</section><aside class="article-cta"><h2>' + t(['准备开始了吗？', 'Ready to get started?']) + '</h2><p>' + t(online.tryNow) + '</p>' + button(url(lang, 'app'), t(online.use)) + '</aside><section class="related"><h2>' + t(['接着看看', 'Read next']) + '</h2>' + g.related.map(slug => { const next = guides.find(x => x.slug === slug); return '<a href="' + url(lang, 'guides/' + slug) + '">' + esc(t(next.title)) + ' ↗</a>' }).join('') + '</section><section><h2>' + t(['支持依据与联系', 'Sources and support']) + '</h2><p>' + t(['平台支持基于 yt-dlp 提取器；平台变化可能影响可用性。', 'Platform support relies on yt-dlp extractors and can change as platforms evolve.']) + '</p><p><a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md">yt-dlp supported sites</a> · <a href="https://github.com/yt-dlp/yt-dlp#installation">yt-dlp installation</a> · <a href="mailto:support@keep.video">support@keep.video</a></p></section></article>'
+  const content = '<article class="article"><header><p class="label">' + t(g.category) + '</p><h1>' + esc(t(g.title)) + '</h1><p class="intro">' + esc(t(g.intro)) + '</p><p class="label">' + esc(updatedLabel(lang, updatedIso)) + '</p></header>' + toolSlot + '<nav class="toc" aria-label="' + t(['本文目录', 'On this page']) + '"><strong>' + t(['本文内容', 'On this page']) + '</strong><a href="#online-workflow">' + t(online.title) + '</a><a href="#desktop-workflow">' + t(desktopHeading) + '</a>' + g.sections.map((s,i) => '<a href="#step-' + i + '">' + esc(t(s[0])) + '</a>').join('') + '</nav>' + articleOnline(lang, g) + '<section id="desktop-workflow" class="desktop-workflow"><h2>' + t(desktopHeading) + '</h2><p>' + t(desktopNote) + '</p>' + g.sections.map((s,i) => '<section id="step-' + i + '"><h3>' + esc(t(s[0])) + '</h3><p>' + esc(t(s[1])) + '</p></section>').join('') + '</section><aside class="article-cta"><h2>' + t(['准备开始了吗？', 'Ready to get started?']) + '</h2><p>' + t(online.tryNow) + '</p>' + button(url(lang, 'app'), t(online.use)) + '</aside><section class="related"><h2>' + t(['接着看看', 'Read next']) + '</h2>' + g.related.map(slug => { const landing = landingBySlug[slug]; if (landing) return '<a href="' + url(lang, slug) + '">' + esc(t(landing.title)) + ' ↗</a>'; const next = guides.find(x => x.slug === slug); return '<a href="' + url(lang, 'guides/' + slug) + '">' + esc(t(next.title)) + ' ↗</a>' }).join('') + '</section><section><h2>' + t(['支持依据与联系', 'Sources and support']) + '</h2><p>' + t(['平台支持基于 yt-dlp 提取器；平台变化可能影响可用性。', 'Platform support relies on yt-dlp extractors and can change as platforms evolve.']) + '</p><p><a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md">yt-dlp supported sites</a> · <a href="https://github.com/yt-dlp/yt-dlp#installation">yt-dlp installation</a> · <a href="mailto:support@keep.video">support@keep.video</a></p></section></article>'
   shell(lang, slug, t(g.title), t(g.description), content, [homeCrumb, [t(names[2]), url(lang, 'guides')], [t(g.title), url(lang, slug)]], updatedIso)
  } for (const landing of landings) {
   shell(lang, landing.slug, t(landing.title), t(landing.description), landingPage(landing, lang) + accountSection(lang), [homeCrumb, [t(landing.h1), url(lang, landing.slug)]])
