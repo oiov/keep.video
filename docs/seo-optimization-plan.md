@@ -224,3 +224,41 @@ P0 已完成并验证（提交见 git 历史）。
 
 1. 工具自身的 H2（`Task queue` / `Download history` / `About`）在 DOM 里排在页面 H2 之前，因为 `App.vue` 先渲染。不违反标题层级（H1 唯一位于最前），但页内导航顺序不理想；要改需调整 `App.vue` 的组件顺序，属于 P1-0 的同一批改动。
 2. 平台表只有 5 条链接：X / Twitter 没有独立页面，首页平台条把它指向 `/app/`。补一条 X 页面才有第 6 个出链。
+
+---
+
+## 八、实施进度（2026-12-07，Phase 0 / P1 / P2）
+
+本轮分两批提交并已推送至 `main`（`f8d4ad6`、`2607ee9`），全站由 144 页扩至 162 页（18 个页面 × 9 种语言）。
+
+### 1. Phase 0 + P1：测量归因、页内工具扩展与多语种质量修复（`f8d4ad6`）
+
+| 项 | 状态 | 落点与说明 |
+| --- | --- | --- |
+| 平台页接入首屏工具 | 完成 | `shared/tool-routes.json` 新增 `vimeo-video-downloader`、`bilibili-video-downloader`；`website/platforms.mjs` 补充平台级 `onlineNote` 与独立修改日期 `2026-12-07`（未改动页面保持 `2026-10-18`）；带工具平台页在 `scripts/build-website.mjs` 中收拢重复三步模板 |
+| 严重机翻与品牌误译修复 | 完成 | 修复 `website/locales/de.json` 品牌误译（`Video behalten`），修复 `es`/`fr`/`ja`/`ko`/`pt-br` 将 `watch` URL 误译为手表/时钟，润色 `pt-br` YouTube 文案；`scripts/lint-website.mjs` 加入回归断言防回退 |
+| 指南索引页标题层级 | 完成 | `scripts/build-website.mjs` 为 9 语言 `/guides/` 索引页补 `<h2 class="sr-only">` 修复 H1→H3 跳级，`scripts/lint-website.mjs` 同步校验 |
+| 测量归因与漏斗埋点 | 完成 | `docker/web/tool-mount.ts` 补发 `tool_view`；`website/assets/account.js` 与 `docker/web/analytics.ts` 增加跨页首触点归因（`keep:first-touch`，仅持久化清洗后的白名单枚举，不存原始 URL/查询串）；`docker/web/bridge.ts` 接入脱敏 GA4 事件：`keep_tool_view`、`keep_parse_result`、`keep_download_result`、`keep_file_save`（带 `route_slug`、`language`、平台/错误枚举） |
+
+### 2. P2：高意图工具落地页扩建与全站内链补强（`2607ee9`）
+
+| 项 | 状态 | 落点与说明 |
+| --- | --- | --- |
+| 新增 `youtube-to-mp3` 落地页 | 完成 | `shared/tool-routes.json` + `website/landings.mjs` + 7 语种词典；覆盖 watch / Shorts / `youtu.be` 范围、FFmpeg 服务端转码与原音质上限（不虚标 320kbps 升质）、多语言音轨、公开链接边界与 2 条独立 FAQ |
+| 新增 `video-subtitle-downloader` 落地页 | 完成 | `shared/tool-routes.json` + `website/landings.mjs` + 7 语种词典；覆盖已有字幕轨提取、人工字幕与自动字幕差异、SRT 使用方式、无字幕排查与 2 条独立 FAQ |
+| 强化 `save-video-from-facebook` | 完成 | 为避免与现有页面自相残杀（cannibalization），**不新建** `facebook-video-downloader`，改为在 `website/landings.mjs` 及 7 语种词典优化现有页 title/description，承接 `Facebook Video Downloader` 与公开帖子/Watch/Reels 意图 |
+| 全站内链与结构化数据 | 完成 | `scripts/build-website.mjs` 页脚探索区加入新落地页；`/guides/audio/`、`/guides/subtitles/`、YouTube 平台页与 5 张落地页之间补齐互链；所有落地页输出 `WebApplication` + `FAQPage`（不标 `Article`） |
+| 校验与文档同步 | 完成 | `scripts/lint-website.mjs` 升级至 162 页断言与指南→工具页内链校验；`tests/web-analytics.test.ts` 覆盖新路由 `toolRouteSlug`；同步 `website/README.md`、`docs/website-seo.md`、`AGENTS.md`、`CLAUDE.md` |
+
+### 3. 本轮验证记录
+
+- `pnpm lint:website`：162 个九语言页面、独立元数据、语言回链、JSON-LD、资源、生产/预览模式、GA4 来源隔离、词典质量与内链全部通过。
+- `pnpm vue-tsc --noEmit` & `pnpm test`：26 个测试文件、305 个用例全部通过。
+- `pnpm build:web` & `pnpm test:web`：静态站点 + Web 工具构建与 SQLite / Server / Storage / Accounts / Analytics 回归全部通过。
+- `pnpm lint:ipc`、`pnpm lint:icons`、`pnpm lint:i18n`、`pnpm lint:docs`：全部通过。
+
+### 4. 后续复盘关注点（下次讨论参考）
+
+1. **收录与点击（GSC）**：重新提交 `sitemap.xml` 后，重点观察 `/youtube-to-mp3/`、`/video-subtitle-downloader/`、`/save-video-from-facebook/`、`/vimeo-video-downloader/`、`/bilibili-video-downloader/` 在 9 语言下的索引速度与 CTR。
+2. **转化漏斗（GA4 + 站内报表）**：按 `route_slug` 对比各落地页与 `/app/` 的 `keep_tool_view → keep_parse_result → keep_download_result → keep_file_save` 转化率，以及首触点来源（`search` / `chatgpt` / `direct_or_unknown`）的分布。
+3. **站外权威度（非代码部分）**：推进开源与工具目录提交（如 AlternativeTo、Product Hunt、相关 Awesome 列表、GitHub 仓库 Homepage/Topics），按意图分流指向 `/`、`/app/`、`/youtube-to-mp3/` 与 `/video-subtitle-downloader/`。
